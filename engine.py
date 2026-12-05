@@ -13,9 +13,9 @@ class MoveScore:
     score: int
     evaluated_positions: int
 
-NAME = "Minimax Engine, no repetition + random shuffle"
+NAME = "V3 Alpha-Beta Pruning Engine, no repetition + random shuffle"
 DEPTH = 3
-UCI_OPTIONS = {"Depth": ("DEPTH", 1, 6)}
+UCI_OPTIONS = {"Depth": ("DEPTH", 1, 5)}
 
 ### POSITION EVALUATION FUNCTIONS ###
 ### Default evaluate
@@ -23,26 +23,26 @@ def default_evaluate(board: chess.Board) -> int:
     if board.is_checkmate():
         return -1000000 if board.turn else 1000000
     if board.is_stalemate():
-        return 0.5 if board.turn else -0.5
+        return 50 if board.turn else -50
     if board.is_insufficient_material():
-        return 0.5 if board.turn else -0.5
+        return 50 if board.turn else -50
     if board.is_seventyfive_moves():
-        return 0.5 if board.turn else -0.5
+        return 50 if board.turn else -50
     if board.is_fivefold_repetition():
-        return 0.5 if board.turn else -0.5
+        return 50 if board.turn else -50
     if board.is_repetition(3):
-        return 0.5 if board.turn else -0.5
+        return 50 if board.turn else -50
     return None
 
 ### V1: Count material
 def count_material(board: chess.Board) -> int:
     score = 0
     piece_values = {
-        chess.PAWN: 1,
-        chess.KNIGHT: 3,
-        chess.BISHOP: 3,
-        chess.ROOK: 5,
-        chess.QUEEN: 9,
+        chess.PAWN: 100,
+        chess.KNIGHT: 300,
+        chess.BISHOP: 300,
+        chess.ROOK: 500,
+        chess.QUEEN: 900,
         chess.KING: 0,
     }
     for piece_type in piece_values.keys():
@@ -176,15 +176,22 @@ def evaluate_v3(board: chess.Board) -> [int, int]:
         evaluated_positions_total += evaluated_positions
         board.pop()
     evaluated_positions_total = sum(move.evaluated_positions for move in move_scores)
+    random.shuffle(move_scores)
     move_scores.sort(key=lambda x: x.score, reverse=board.turn)
     return move_scores, evaluated_positions_total
 
 
 def choose_move(board: chess.Board) -> chess.Move | None:
     """Return the best move for the side to move, or None if there are no legal moves."""
+    if not any(board.legal_moves):
+        return None
     start = time.perf_counter()
-    move_scores, evaluated_positions_total = evaluate_v2(board)
+    move_scores, evaluated_positions_total = evaluate_v3(board)
     end = time.perf_counter()
     send(f"Evaluated {evaluated_positions_total} positions in {round(end - start, 2)} seconds")
     send(f"Top 3 moves: {[f"{move.move.uci()}: {move.score}, {move.evaluated_positions}" for move in move_scores[:3]]}")
+    best = move_scores[0]
+    score_for_side_to_move = best.score if board.turn == chess.WHITE else -best.score
+    elapsed_ms = int((end - start) * 1000)
+    send(f"info depth {DEPTH} score cp {int(score_for_side_to_move)} nodes {evaluated_positions_total} time {elapsed_ms} pv {best.move.uci()}")
     return move_scores[0].move
