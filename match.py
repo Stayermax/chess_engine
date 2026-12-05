@@ -19,6 +19,7 @@ import logging
 import math
 import os
 import shutil
+import time
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
@@ -26,7 +27,7 @@ from pathlib import Path
 import chess
 import chess.engine
 import chess.pgn
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger("match")
 
@@ -65,6 +66,69 @@ class Player(BaseModel):
     def limit(self) -> chess.engine.Limit:
         """Build the limit sent with every go; an empty one lets the engine use its own default."""
         return chess.engine.Limit(depth=self.depth, time=self.movetime)
+
+
+class SearchStats(BaseModel):
+    """How much one engine searched over its moves: how many positions and how long."""
+
+    moves: int = 0
+    seconds: float = 0.0
+    nodes: int = 0
+    moves_with_nodes: int = Field(default=0, description="Moves whose info line reported nodes; some engines omit it.")
+    seconds_with_nodes: float = Field(default=0.0, description="Time of the moves counted in moves_with_nodes.")
+
+    def add(self, nodes: int | None, seconds: float) -> None:
+        """Count one move.
+
+        Args:
+            nodes: Positions the engine reported for the move; None when it did not report them.
+            seconds: Wall-clock time the move took.
+        """
+        self.moves += 1
+        self.seconds += seconds
+        if nodes is None:
+            return
+        self.nodes += nodes
+        self.moves_with_nodes += 1
+        self.seconds_with_nodes += seconds
+
+    def merge(self, other: "SearchStats") -> None:
+        """Add the moves of another game to these ones."""
+        self.moves += other.moves
+        self.seconds += other.seconds
+        self.nodes += other.nodes
+        self.moves_with_nodes += other.moves_with_nodes
+        self.seconds_with_nodes += other.seconds_with_nodes
+
+    def average_nodes(self) -> float | None:
+        """Find the average positions per move, or None when no move reported them."""
+        return self.nodes / self.moves_with_nodes if self.moves_with_nodes else None
+
+    def average_seconds(self) -> float | None:
+        """Find the average seconds per move, or None when there were no moves."""
+        return self.seconds / self.moves if self.moves else None
+
+    def nodes_per_second(self) -> float | None:
+        """Find the search speed, or None when no move reported nodes."""
+        return self.nodes / self.seconds_with_nodes if self.seconds_with_nodes else None
+
+    def summary(self) -> str:
+        """Describe the search in one line, for example "12345 nodes/move, 0.42 s/move, 29393 nodes/s"."""
+        nodes, seconds, speed = self.average_nodes(), self.average_seconds(), self.nodes_per_second()
+        nodes_text = "nodes unknown" if nodes is None else f"{nodes:.0f} nodes/move"
+        seconds_text = "no moves" if seconds is None else f"{seconds:.2f} s/move"
+        speed_text = "" if speed is None else f", {speed:.0f} nodes/s"
+        return f"{nodes_text}, {seconds_text}{speed_text} over {self.moves} moves"
+
+
+class _Side(BaseModel):
+    """One color in a running game: its engine process, how long it thinks and what it searched so far."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    engine: chess.engine.SimpleEngine
+    limit: chess.engine.Limit
+    stats: SearchStats
 
 
 class MatchScore(BaseModel):
@@ -169,8 +233,10 @@ def main() -> None:
     logging.getLogger("chess.engine").setLevel(logging.ERROR)
 
     players = (_build_player(args, "first"), _build_player(args, "second"))
-    score = run_match(players, args.games, args.concurrency)
+    score, stats = run_match(players, args.games, args.concurrency)
     print(f"\n{players[0].label} vs {players[1].label}: {score.summary()}")
+    for player, player_stats in zip(players, stats):
+        print(f"{player.label}: {player_stats.summary()}")
     elo = score.elo_difference()
     if args.second_elo is not None and elo is not None:
         print(f"{args.first} rating ≈ {args.second_elo + elo:.0f}")
@@ -215,7 +281,9 @@ def parse_option(text: str) -> tuple[str, str]:
     return name, value
 
 
-def run_match(players: tuple[Player, Player], games: int, concurrency: int) -> MatchScore:
+def run_match(
+    players: tuple[Player, Player], games: int, concurrency: int
+) -> tuple[MatchScore, tuple[SearchStats, SearchStats]]:
     """Play the games in parallel and save them all to one PGN file in MATCHES_DIR.
 
     Args:
@@ -224,7 +292,7 @@ def run_match(players: tuple[Player, Player], games: int, concurrency: int) -> M
         concurrency: Games played at the same time.
 
     Returns:
-        The score of the first engine.
+        The score of the first engine, and how much each engine searched over the whole match.
     """
     first, second = players
     MATCHES_DIR.mkdir(parents=True, exist_ok=True)
@@ -240,12 +308,15 @@ def run_match(players: tuple[Player, Player], games: int, concurrency: int) -> M
     )
 
     score = MatchScore()
+    stats = (SearchStats(), SearchStats())
     with ThreadPoolExecutor(max_workers=concurrency) as pool, pgn_path.open("w", encoding="utf-8") as pgn_file:
-        futures: dict[Future[chess.pgn.Game], int] = {
+        futures: dict[Future[tuple[chess.pgn.Game, tuple[SearchStats, SearchStats]]], int] = {
             pool.submit(play_game, game_index, players): game_index for game_index in range(games)
         }
         for future in as_completed(futures):
-            game = future.result()
+            game, game_stats = future.result()
+            for match_stats, one_game_stats in zip(stats, game_stats):
+                match_stats.merge(one_game_stats)
             _, first_is_white = schedule_game(futures[future])
             score.add(points_for_first(game.headers["Result"], first_is_white))
             print(game, file=pgn_file, end="\n\n", flush=True)
@@ -261,7 +332,7 @@ def run_match(players: tuple[Player, Player], games: int, concurrency: int) -> M
                 score.summary(),
             )
     logger.info("match finished first=%s second=%s pgn=%s", first.label, second.label, pgn_path)
-    return score
+    return score, stats
 
 
 def find_launcher(engine: str) -> Path:
@@ -304,7 +375,9 @@ def schedule_game(game_index: int) -> tuple[str, bool]:
     return OPENINGS[game_index // 2 % len(OPENINGS)], game_index % 2 == 0
 
 
-def play_game(game_index: int, players: tuple[Player, Player]) -> chess.pgn.Game:
+def play_game(
+    game_index: int, players: tuple[Player, Player]
+) -> tuple[chess.pgn.Game, tuple[SearchStats, SearchStats]]:
     """Play one game from its scheduled opening, each engine in its own fresh process.
 
     Args:
@@ -312,10 +385,13 @@ def play_game(game_index: int, players: tuple[Player, Player]) -> chess.pgn.Game
         players: Engine under test and its opponent.
 
     Returns:
-        The game with the result and the reason it ended in its headers.
+        The game with the result and the reason it ended in its headers, and how much the first
+        and the second engine searched in it.
     """
     opening, first_is_white = schedule_game(game_index)
     white, black = players if first_is_white else players[::-1]
+    first_stats, second_stats = SearchStats(), SearchStats()
+    white_stats, black_stats = (first_stats, second_stats) if first_is_white else (second_stats, first_stats)
     board = chess.Board()
     for move in opening.split():
         board.push_uci(move)
@@ -327,7 +403,11 @@ def play_game(game_index: int, players: tuple[Player, Player]) -> chess.pgn.Game
         white_engine.configure(white.options)
         black_engine.configure(black.options)
         result, termination = _play_until_end(
-            board, {chess.WHITE: (white_engine, white.limit()), chess.BLACK: (black_engine, black.limit())}
+            board,
+            {
+                chess.WHITE: _Side(engine=white_engine, limit=white.limit(), stats=white_stats),
+                chess.BLACK: _Side(engine=black_engine, limit=black.limit(), stats=black_stats),
+            },
         )
 
     game = chess.pgn.Game.from_board(board)
@@ -339,19 +419,17 @@ def play_game(game_index: int, players: tuple[Player, Player]) -> chess.pgn.Game
         Result=result,
         Termination=termination,
     )
-    return game
+    return game, (first_stats, second_stats)
 
 
-def _play_until_end(
-    board: chess.Board, engines: dict[chess.Color, tuple[chess.engine.SimpleEngine, chess.engine.Limit]]
-) -> tuple[str, str]:
-    """Let the engines move in turn until the game is over.
+def _play_until_end(board: chess.Board, sides: dict[chess.Color, _Side]) -> tuple[str, str]:
+    """Let the engines move in turn until the game is over, counting how much each one searched.
 
     An engine that crashes or returns no move loses the game. After MAX_PLIES the game is a draw.
 
     Args:
         board: Position to play from; the moves are pushed onto it.
-        engines: Engine for each color and how long it may think about a move.
+        sides: Engine, limit and search statistics of each color.
 
     Returns:
         The PGN result such as "1-0", and why the game ended such as "checkmate".
@@ -361,9 +439,11 @@ def _play_until_end(
         outcome = board.outcome(claim_draw=True)
         if outcome is not None:
             return outcome.result(), outcome.termination.name.lower()
-        engine, limit = engines[board.turn]
+        side = sides[board.turn]
         try:
-            played = engine.play(board, limit)
+            start = time.perf_counter()
+            played = side.engine.play(board, side.limit, info=chess.engine.INFO_ALL)
+            side.stats.add(played.info.get("nodes"), time.perf_counter() - start)
         except chess.engine.EngineError as error:
             logger.warning("engine failed, game forfeited side=%s error=%s", chess.COLOR_NAMES[board.turn], error)
             return loss_for_side_to_move[board.turn], "engine error"

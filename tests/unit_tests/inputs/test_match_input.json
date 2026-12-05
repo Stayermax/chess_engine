@@ -28,6 +28,12 @@
     {"id": "movetime-only", "depth": null, "movetime": 0.5, "expected_depth": null, "expected_time": 0.5},
     {"id": "engine-default", "depth": null, "movetime": null, "expected_depth": null, "expected_time": null}
   ],
+  "test_search_stats_averages": [
+    {"id": "two-moves", "moves": [[1000, 0.5], [3000, 1.5]], "expected_nodes": 2000, "expected_seconds": 1.0, "expected_nodes_per_second": 2000},
+    {"id": "engine-without-node-counts", "moves": [[null, 0.5], [null, 1.5]], "expected_nodes": null, "expected_seconds": 1.0, "expected_nodes_per_second": null},
+    {"id": "nodes-only-from-moves-that-report-them", "moves": [[1000, 1.0], [null, 3.0]], "expected_nodes": 1000, "expected_seconds": 2.0, "expected_nodes_per_second": 1000},
+    {"id": "no-moves", "moves": [], "expected_nodes": null, "expected_seconds": null, "expected_nodes_per_second": null}
+  ],
   "test_points_for_first": [
     {"id": "first-wins-with-white", "result": "1-0", "first_is_white": true, "expected_points": 1.0},
     {"id": "first-wins-with-black", "result": "0-1", "first_is_white": false, "expected_points": 1.0},

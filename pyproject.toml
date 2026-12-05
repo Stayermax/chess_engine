@@ -15,3 +15,5 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# unit and integration tests both have a test_engine.py
+addopts = "--import-mode=importlib"

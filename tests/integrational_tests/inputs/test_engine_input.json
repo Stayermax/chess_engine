@@ -1,0 +1,20 @@
+{
+  "test_node_count_stays_near_typical": [
+    {"id": "v3-start", "version": "v3", "depth": 3, "typical_nodes": 519, "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},
+    {"id": "v3-after-qf6", "version": "v3", "depth": 3, "typical_nodes": 975, "fen": "rnb1kbnr/pppp1ppp/5q2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"},
+    {"id": "v3-italian", "version": "v3", "depth": 3, "typical_nodes": 2203, "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"},
+    {"id": "v3-middlegame", "version": "v3", "depth": 3, "typical_nodes": 3164, "fen": "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2NBBN2/PP3PPP/R2Q1RK1 w - - 0 11"},
+    {"id": "v4-start", "version": "v4", "depth": 3, "typical_nodes": 735, "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},
+    {"id": "v4-after-qf6", "version": "v4", "depth": 3, "typical_nodes": 1327, "fen": "rnb1kbnr/pppp1ppp/5q2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"},
+    {"id": "v4-italian", "version": "v4", "depth": 3, "typical_nodes": 2923, "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"},
+    {"id": "v4-middlegame", "version": "v4", "depth": 3, "typical_nodes": 5498, "fen": "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2NBBN2/PP3PPP/R2Q1RK1 w - - 0 11"},
+    {"id": "v5-start", "version": "v5", "depth": 3, "typical_nodes": 771, "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},
+    {"id": "v5-after-qf6", "version": "v5", "depth": 3, "typical_nodes": 11697, "fen": "rnb1kbnr/pppp1ppp/5q2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"},
+    {"id": "v5-italian", "version": "v5", "depth": 3, "typical_nodes": 12951, "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"},
+    {"id": "v5-middlegame", "version": "v5", "depth": 3, "typical_nodes": 79383, "fen": "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2NBBN2/PP3PPP/R2Q1RK1 w - - 0 11"},
+    {"id": "v6-start", "version": "v6", "depth": 3, "typical_nodes": 785, "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},
+    {"id": "v6-after-qf6", "version": "v6", "depth": 3, "typical_nodes": 3631, "fen": "rnb1kbnr/pppp1ppp/5q2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"},
+    {"id": "v6-italian", "version": "v6", "depth": 3, "typical_nodes": 3336, "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"},
+    {"id": "v6-middlegame", "version": "v6", "depth": 3, "typical_nodes": 14633, "fen": "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2NBBN2/PP3PPP/R2Q1RK1 w - - 0 11"}
+  ]
+}

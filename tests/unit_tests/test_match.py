@@ -60,6 +60,24 @@ def test_player_limit(case: dict[str, Any]) -> None:
     assert (limit.depth, limit.time) == (case["expected_depth"], case["expected_time"])
 
 
+@_cases("test_search_stats_averages")
+def test_search_stats_averages(case: dict[str, Any]) -> None:
+    stats = match.SearchStats()
+    for nodes, seconds in case["moves"]:
+        stats.add(nodes, seconds)
+    assert stats.average_nodes() == case["expected_nodes"]
+    assert stats.average_seconds() == case["expected_seconds"]
+    assert stats.nodes_per_second() == case["expected_nodes_per_second"]
+
+
+def test_search_stats_merge_adds_up_both_games() -> None:
+    first_game, second_game = match.SearchStats(), match.SearchStats()
+    first_game.add(1000, 1.0)
+    second_game.add(3000, 1.0)
+    first_game.merge(second_game)
+    assert (first_game.moves, first_game.average_nodes(), first_game.average_seconds()) == (2, 2000, 1.0)
+
+
 @_cases("test_points_for_first")
 def test_points_for_first(case: dict[str, Any]) -> None:
     assert match.points_for_first(case["result"], case["first_is_white"]) == case["expected_points"]

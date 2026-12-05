@@ -37,6 +37,7 @@ v2 and v3 have the same strength: at a fixed depth alpha-beta finds the same mov
 | v3 | Alpha-beta pruning, scores in centipawns, UCI `info` line |
 | v4 | Piece-square tables from the [Simplified Evaluation Function](https://www.chessprogramming.org/Simplified_Evaluation_Function) |
 | v5 | Quiescence search: at depth 0 captures are searched until the position is quiet |
+| v6 | MVV-LVA move ordering: captures of the most valuable victim with the cheapest attacker are searched first |
 
 Every released version is a git tag (`v1`, `v2`, …) and is checked out next to this repository in `../Chess engines/versions/<tag>`, so old versions can still play. `current` means the code in this repository, which may already be ahead of the last tag.
 
@@ -62,9 +63,15 @@ tail -f engine.log
 uv run pytest
 ```
 
+`tests/integrational_tests` starts every released version and checks how many positions it evaluates at depth 3; add `-s` to see the counts:
+
+```bash
+uv run pytest tests/integrational_tests -s
+```
+
 ## Matches
 
-`match.py` plays many games at once, prints the score and an Elo estimate, and saves the games to `../Chess engines/matches/` as PGN. Each opening is played twice, once with each color.
+`match.py` plays many games at once, prints the score and an Elo estimate, and saves the games to `../Chess engines/matches/` as PGN. Each opening is played twice, once with each color. For each engine it also prints the average positions per move (from the `nodes` of its `info` line), seconds per move and positions per second.
 
 The code in progress against the last release, at the same depth:
 
@@ -89,21 +96,21 @@ An engine is `current`, a version tag such as `v3`, a launcher script such as `o
 
    ```bash
    git add -A
-   git commit -m "v6: MVV-LVA move ordering"
+   git commit -m "v7: endgame evaluation"
    ```
 
 2. Tag the commit and push it together with the tag:
 
    ```bash
-   git tag -a v6 -m "MVV-LVA move ordering"
-   git push origin main v6
+   git tag -a v7 -m "Endgame evaluation"
+   git push origin main v7
    ```
 
 3. Check the tag out into its own folder, so it can keep playing after the code changes:
 
    ```bash
-   git worktree add --detach "../Chess engines/versions/v6" v6
-   cd "../Chess engines/versions/v6" && uv sync
+   git worktree add --detach "../Chess engines/versions/v7" v7
+   cd "../Chess engines/versions/v7" && uv sync
    ```
 
 4. Measure its rating and add it to the chart above.
