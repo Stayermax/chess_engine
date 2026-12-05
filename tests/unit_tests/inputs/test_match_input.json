@@ -1,0 +1,37 @@
+{
+  "test_elo_difference": [
+    {"id": "even-score", "wins": 5, "draws": 2, "losses": 5, "expected_elo": 0.0},
+    {"id": "five-of-eight", "wins": 3, "draws": 4, "losses": 1, "expected_elo": 88.7},
+    {"id": "losing-score", "wins": 1, "draws": 4, "losses": 3, "expected_elo": -88.7},
+    {"id": "all-wins-is-unknown", "wins": 6, "draws": 0, "losses": 0, "expected_elo": null},
+    {"id": "no-games-is-unknown", "wins": 0, "draws": 0, "losses": 0, "expected_elo": null}
+  ],
+  "test_elo_margin": [
+    {"id": "many-games-narrow-margin", "wins": 300, "draws": 400, "losses": 300, "expected_margin": 16.7},
+    {"id": "few-games-wide-margin", "wins": 3, "draws": 4, "losses": 3, "expected_margin": 181.7},
+    {"id": "all-draws-has-no-spread", "wins": 0, "draws": 10, "losses": 0, "expected_margin": 0.0},
+    {"id": "all-wins-is-unknown", "wins": 6, "draws": 0, "losses": 0, "expected_margin": null}
+  ],
+  "test_schedule_game": [
+    {"id": "first-game", "game_index": 0, "expected_opening_index": 0, "expected_first_is_white": true},
+    {"id": "second-game-swaps-colors", "game_index": 1, "expected_opening_index": 0, "expected_first_is_white": false},
+    {"id": "third-game-next-opening", "game_index": 2, "expected_opening_index": 1, "expected_first_is_white": true},
+    {"id": "openings-wrap-around", "game_index": 17, "expected_opening_index": 0, "expected_first_is_white": false}
+  ],
+  "test_parse_option": [
+    {"id": "spin-option", "text": "UCI_Elo=1320", "expected": ["UCI_Elo", "1320"]},
+    {"id": "name-with-spaces", "text": "Skill Level=0", "expected": ["Skill Level", "0"]},
+    {"id": "value-with-equals-sign", "text": "SyzygyPath=a=b", "expected": ["SyzygyPath", "a=b"]}
+  ],
+  "test_player_limit": [
+    {"id": "depth-only", "depth": 3, "movetime": null, "expected_depth": 3, "expected_time": null},
+    {"id": "movetime-only", "depth": null, "movetime": 0.5, "expected_depth": null, "expected_time": 0.5},
+    {"id": "engine-default", "depth": null, "movetime": null, "expected_depth": null, "expected_time": null}
+  ],
+  "test_points_for_first": [
+    {"id": "first-wins-with-white", "result": "1-0", "first_is_white": true, "expected_points": 1.0},
+    {"id": "first-wins-with-black", "result": "0-1", "first_is_white": false, "expected_points": 1.0},
+    {"id": "first-loses-with-white", "result": "0-1", "first_is_white": true, "expected_points": 0.0},
+    {"id": "draw", "result": "1/2-1/2", "first_is_white": false, "expected_points": 0.5}
+  ]
+}

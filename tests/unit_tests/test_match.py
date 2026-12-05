@@ -1,0 +1,65 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import match
+
+_INPUTS_PATH = Path(__file__).parent / "inputs" / "test_match_input.json"
+_CASES = json.loads(_INPUTS_PATH.read_text(encoding="utf-8"))
+
+
+def _cases(test_name: str) -> Any:
+    return pytest.mark.parametrize("case", _CASES[test_name], ids=[case["id"] for case in _CASES[test_name]])
+
+
+def _score(case: dict[str, Any]) -> match.MatchScore:
+    return match.MatchScore(wins=case["wins"], draws=case["draws"], losses=case["losses"])
+
+
+@_cases("test_elo_difference")
+def test_elo_difference(case: dict[str, Any]) -> None:
+    elo = _score(case).elo_difference()
+    if case["expected_elo"] is None:
+        assert elo is None
+    else:
+        assert elo == pytest.approx(case["expected_elo"], abs=0.1)
+
+
+@_cases("test_elo_margin")
+def test_elo_margin(case: dict[str, Any]) -> None:
+    margin = _score(case).elo_margin()
+    if case["expected_margin"] is None:
+        assert margin is None
+    else:
+        assert margin == pytest.approx(case["expected_margin"], abs=0.1)
+
+
+@_cases("test_schedule_game")
+def test_schedule_game(case: dict[str, Any]) -> None:
+    opening, first_is_white = match.schedule_game(case["game_index"])
+    assert opening == match.OPENINGS[case["expected_opening_index"]]
+    assert first_is_white == case["expected_first_is_white"]
+
+
+@_cases("test_parse_option")
+def test_parse_option(case: dict[str, Any]) -> None:
+    assert match.parse_option(case["text"]) == tuple(case["expected"])
+
+
+def test_parse_option_without_value_fails() -> None:
+    with pytest.raises(ValueError, match="NAME=VALUE"):
+        match.parse_option("UCI_Elo")
+
+
+@_cases("test_player_limit")
+def test_player_limit(case: dict[str, Any]) -> None:
+    player = match.Player(name="v3", launcher=Path("engine.sh"), depth=case["depth"], movetime=case["movetime"])
+    limit = player.limit()
+    assert (limit.depth, limit.time) == (case["expected_depth"], case["expected_time"])
+
+
+@_cases("test_points_for_first")
+def test_points_for_first(case: dict[str, Any]) -> None:
+    assert match.points_for_first(case["result"], case["first_is_white"]) == case["expected_points"]

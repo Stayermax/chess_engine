@@ -7,15 +7,17 @@ from dataclasses import dataclass
 from chess import Move
 # random.seed(179) # for reproducibility, but for real engines we have to be non-deterministic
 
+from defaults import PIECE_SQUARE_TABLES, PIECE_VALUE
+
 @dataclass
 class MoveScore:
     move: chess.Move
     score: int
     evaluated_positions: int
 
-NAME = "V3 Alpha-Beta Pruning Engine, no repetition + random shuffle"
+NAME = "V4 Alpha-Beta Pruning Engine, no repetition + random shuffle"
 DEPTH = 3
-UCI_OPTIONS = {"Depth": ("DEPTH", 1, 5)}
+UCI_OPTIONS = {"Depth": ("DEPTH", 1, 10)}
 
 ### POSITION EVALUATION FUNCTIONS ###
 ### Default evaluate
@@ -37,23 +39,28 @@ def default_evaluate(board: chess.Board) -> int:
 ### V1: Count material
 def count_material(board: chess.Board) -> int:
     score = 0
-    piece_values = {
-        chess.PAWN: 100,
-        chess.KNIGHT: 300,
-        chess.BISHOP: 300,
-        chess.ROOK: 500,
-        chess.QUEEN: 900,
-        chess.KING: 0,
-    }
-    for piece_type in piece_values.keys():
+    for piece_type in PIECE_VALUE.keys():
         for position_enc in board.pieces(piece_type, True):
-            score += piece_values[piece_type]
+            score += PIECE_VALUE[piece_type]
         for position_enc in board.pieces(piece_type, False):
-            score -= piece_values[piece_type]
+            score -= PIECE_VALUE[piece_type]
     return score
 
 ### V2: Count material and position
 def count_position(board: chess.Board) -> int:
+    score = 0
+    for piece_type in PIECE_VALUE.keys():
+        for square in board.pieces(piece_type, chess.WHITE):
+            score += PIECE_VALUE[piece_type] + PIECE_SQUARE_TABLES[piece_type][chess.square_mirror(square)]
+        for square in board.pieces(piece_type, chess.BLACK):
+            score -= PIECE_VALUE[piece_type] + PIECE_SQUARE_TABLES[piece_type][square]
+    return score
+
+### V4: NN eval
+def nn_evaluate(board: chess.Board) -> int:
+    pass
+
+### V4: Count material and position
     # account for forks
     # account for rank of pawns and pieces
     # account for pins 
@@ -91,13 +98,13 @@ def minmax(board: chess.Board, depth: int) -> [int, int]:
             board.pop()
         return best_score, evaluated_positions_total
 
-### V1: Alpha-Beta Pruning
+### V: Alpha-Beta Pruning
 def alpha_beta(board: chess.Board, depth: int, alpha: int, beta: int) -> [int, int]:
     default_score = default_evaluate(board)
     if default_score is not None:
         return default_score, 1
     if depth == 0:
-        return count_material(board), 1
+        return count_position(board), 1
     evaluated_positions_total = 0
     if board.turn:
         best_score = -float('inf')
