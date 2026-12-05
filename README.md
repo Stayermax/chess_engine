@@ -10,7 +10,7 @@ Elo of every version at search depth 3:
 xychart-beta
     title "Elo at depth 3"
     x-axis [v1, v2, v3, v4d3, v4d4]
-    y-axis "Elo" 800 --> 1400
+    y-axis "Elo" 800 --> 1600
     bar [950, 1028, 1008, 1235, 1455]
     line [950, 1028, 1008, 1235, 1455]
 ```
