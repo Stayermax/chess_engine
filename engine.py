@@ -11,7 +11,9 @@ class MoveScore:
     score: int
     evaluated_positions: int
 
-DEPTH = 3
+DEPTH = 4
+NAME = "Minimax Engine"
+UCI_OPTIONS = {"Depth": ("DEPTH", 1, 6)}
 
 ### EVALUATION FUNCTIONS ###
 ### V1: Count material
@@ -79,7 +81,7 @@ def evaluate_v1(board: chess.Board) -> int:
 
 ### V2: Classic Minimax
 def evaluate_v2(board: chess.Board) -> [int, int]:
-    return minmax(board, DEPTH)
+    return minmax(board, DEPTH-1)
 
 
 def default_evaluate(board: chess.Board) -> int:
