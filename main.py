@@ -1,12 +1,17 @@
+"""UCI loop that plays with any module exposing choose_move(board).
+
+Usage: python main.py [player_module]   (default: engine)
+"""
+
+import importlib
 import logging
 import sys
 from pathlib import Path
+from types import ModuleType
 
 import chess
 
 from protocol import log, send
-
-LOG_FILE = Path(__file__).with_name("engine.log")
 
 
 def parse_position(args: list[str]) -> chess.Board:
@@ -25,9 +30,7 @@ def parse_position(args: list[str]) -> chess.Board:
     return board
 
 
-def main() -> None:
-    import engine  # imported after logging is configured, so errors in engine.py end up in the log
-
+def main(player: ModuleType) -> None:
     board = chess.Board()
     for line in sys.stdin:
         log.debug("<< %s", line.rstrip())
@@ -37,7 +40,7 @@ def main() -> None:
         command, args = tokens[0], tokens[1:]
 
         if command == "uci":
-            send("id name Chess engine")
+            send(f"id name {getattr(player, 'NAME', 'Chess engine')}")
             send("id author vpankrat")
             send("uciok")
         elif command == "isready":
@@ -47,22 +50,24 @@ def main() -> None:
         elif command == "position":
             board = parse_position(args)
         elif command == "go":
-            move = engine.choose_move(board.copy())
+            move = player.choose_move(board.copy())
             send(f"bestmove {move.uci() if move else '0000'}")
         elif command == "quit":
             break
 
 
 if __name__ == "__main__":
+    player_name = sys.argv[1] if len(sys.argv) > 1 else "engine"
     logging.basicConfig(
-        filename=LOG_FILE,
+        filename=Path(__file__).with_name(f"{player_name}.log"),
         level=logging.DEBUG,
         format="%(asctime)s %(name)s: %(message)s",
         datefmt="%H:%M:%S",
     )
-    log.info("engine started")
+    log.info("%s started", player_name)
     try:
-        main()
+        # imported after logging is configured, so errors in the player module end up in the log
+        main(importlib.import_module(player_name))
     except Exception:
-        log.exception("engine crashed")
+        log.exception("%s crashed", player_name)
         raise
