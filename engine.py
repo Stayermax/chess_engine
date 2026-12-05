@@ -15,7 +15,7 @@ class MoveScore:
     score: int
     evaluated_positions: int
 
-NAME = "V4 Alpha-Beta Pruning Engine, no repetition + random shuffle"
+NAME = "V5 Alpha-Beta Pruning Engine, position evaluation, quiescence search"
 DEPTH = 3
 UCI_OPTIONS = {"Depth": ("DEPTH", 1, 10)}
 
@@ -98,7 +98,7 @@ def minmax(board: chess.Board, depth: int) -> [int, int]:
             board.pop()
         return best_score, evaluated_positions_total
 
-### V: Alpha-Beta Pruning
+### V2: Alpha-Beta Pruning
 def alpha_beta(board: chess.Board, depth: int, alpha: int, beta: int) -> [int, int]:
     default_score = default_evaluate(board)
     if default_score is not None:
@@ -124,6 +124,83 @@ def alpha_beta(board: chess.Board, depth: int, alpha: int, beta: int) -> [int, i
         for move in board.legal_moves:
             board.push(move)
             score, evaluated_positions = alpha_beta(board, depth - 1, alpha, beta)
+            evaluated_positions_total += evaluated_positions
+            best_score = min(best_score, score)
+            board.pop()
+    
+            beta = min(beta, best_score)
+            if beta <= alpha:
+                break
+        return best_score, evaluated_positions_total
+
+
+### V3: Alpha-Beta Pruning with quiescence search
+def quiescence_evaluate(board: chess.Board, alpha: int, beta: int) -> [int, int]:
+    default_score = default_evaluate(board)
+    if default_score is not None:
+        return default_score, 1
+    # stand pat: the side to move may decline all captures, so the current score is already reachable
+    current_score = count_position(board)
+    if board.turn and current_score >= beta:
+        return current_score, 1
+    if not board.turn and current_score <= alpha:
+        return current_score, 1
+    evaluated_positions_total = 1
+    captures = list(board.generate_legal_captures())
+    if board.turn:
+        best_score = current_score
+        alpha = max(alpha, current_score)
+        for move in captures:
+            board.push(move)
+            score, evaluated_positions = quiescence_evaluate(board, alpha, beta)
+            evaluated_positions_total += evaluated_positions
+            best_score = max(best_score, score)
+            board.pop()
+
+            alpha = max(alpha, best_score)
+            if alpha >= beta:
+                break
+        return best_score, evaluated_positions_total
+    else:
+        best_score = current_score
+        beta = min(beta, current_score)
+        for move in captures:
+            board.push(move)
+            score, evaluated_positions = quiescence_evaluate(board, alpha, beta)
+            evaluated_positions_total += evaluated_positions
+            best_score = min(best_score, score)
+            board.pop()
+    
+            beta = min(beta, best_score)
+            if beta <= alpha:
+                break
+        return best_score, evaluated_positions_total
+
+def alpha_beta_quiescence(board: chess.Board, depth: int, alpha: int, beta: int) -> [int, int]:
+    default_score = default_evaluate(board)
+    if default_score is not None:
+        return default_score, 1
+    if depth == 0:
+        return quiescence_evaluate(board, alpha, beta)
+    evaluated_positions_total = 0
+    if board.turn:
+        best_score = -float('inf')
+        for move in board.legal_moves:
+            board.push(move)
+            score, evaluated_positions = alpha_beta_quiescence(board, depth - 1, alpha, beta)
+            evaluated_positions_total += evaluated_positions
+            best_score = max(best_score, score)
+            board.pop()
+
+            alpha = max(alpha, best_score)
+            if alpha >= beta:
+                break
+        return best_score, evaluated_positions_total
+    else:
+        best_score = float('inf')
+        for move in board.legal_moves:
+            board.push(move)
+            score, evaluated_positions = alpha_beta_quiescence(board, depth - 1, alpha, beta)
             evaluated_positions_total += evaluated_positions
             best_score = min(best_score, score)
             board.pop()
@@ -194,13 +271,37 @@ def evaluate_v3(board: chess.Board) -> [int, int]:
     move_scores.sort(key=lambda x: x.score, reverse=board.turn)
     return move_scores, evaluated_positions_total
 
+### V4: Alpha-Beta Pruning with quiescence search
+def evaluate_v4(board: chess.Board) -> [int, int]:
+    move_scores = []
+    evaluated_positions_total = 0
+    moves = list[Move](board.legal_moves)
+    # shuffle before searching, not after: only the first move to reach the best score has an exact score,
+    # later moves cut off by alpha/beta may return a bound that merely ties it
+    random.shuffle(moves)
+    alpha, beta = -float('inf'), float('inf')
+    send(f"Evaluating {len(moves)} moves into the {DEPTH} steps future")
+    for move in moves:
+        board.push(move)
+        move_score, evaluated_positions = alpha_beta_quiescence(board, DEPTH-1, alpha, beta)
+        board.pop()
+        move_scores.append(MoveScore(move, move_score, evaluated_positions))
+        evaluated_positions_total += evaluated_positions
+        if board.turn == chess.WHITE:
+            alpha = max(alpha, move_score)
+        else:
+            beta = min(beta, move_score)
+    # stable sort keeps the first-searched move first among equal scores
+    move_scores.sort(key=lambda x: x.score, reverse=board.turn)
+    return move_scores, evaluated_positions_total
+
 
 def choose_move(board: chess.Board) -> chess.Move | None:
     """Return the best move for the side to move, or None if there are no legal moves."""
     if not any(board.legal_moves):
         return None
     start = time.perf_counter()
-    move_scores, evaluated_positions_total = evaluate_v3(board)
+    move_scores, evaluated_positions_total = evaluate_v4(board)
     end = time.perf_counter()
     send(f"Evaluated {evaluated_positions_total} positions in {round(end - start, 2)} seconds")
     send(f"Top 3 moves: {[f"{move.move.uci()}: {move.score}, {move.evaluated_positions}" for move in move_scores[:3]]}")

@@ -4,15 +4,15 @@ A chess engine in Python, written to learn how engines think. The rules come fro
 
 ## Rating
 
-Elo of every version at search depth 3:
+Elo of every version at search depth 3-4:
 
 ```mermaid
 xychart-beta
-    title "Elo at depth 3"
-    x-axis [v1, v2, v3, v4d3, v4d4]
-    y-axis "Elo" 800 --> 1600
-    bar [950, 1028, 1008, 1235, 1455]
-    line [950, 1028, 1008, 1235, 1455]
+    title "Elo at depth"
+    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3]
+    y-axis "Elo" 800 --> 1700
+    bar [950, 1028, 1008, 1235, 1455, 1573]
+    line [950, 1028, 1008, 1235, 1455, 1573]
 ```
 
 | Version | Depth | Elo | How it was measured |
@@ -22,6 +22,7 @@ xychart-beta
 | v3 | 3 | 1008 ± 49 | 100 games each against v2 and v4 |
 | v4 | 3 | 1235 ± 63 | 100 games against Stockfish 1320 |
 | v4 | 4 | 1455 ± 65 | 100 games against Stockfish 1320 |
+| v5 | 3 | 1573 ± 166 | 32 games against v4 |
 
 The anchor is Stockfish with `UCI_LimitStrength` and `UCI_Elo=1320`, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
 
@@ -35,6 +36,7 @@ v2 and v3 have the same strength: at a fixed depth alpha-beta finds the same mov
 | v2 | Draw penalty, threefold repetition check, random choice among equal moves, depth set from the GUI |
 | v3 | Alpha-beta pruning, scores in centipawns, UCI `info` line |
 | v4 | Piece-square tables from the [Simplified Evaluation Function](https://www.chessprogramming.org/Simplified_Evaluation_Function) |
+| v5 | Quiescence search: at depth 0 captures are searched until the position is quiet |
 
 Every released version is a git tag (`v1`, `v2`, …) and is checked out next to this repository in `../Chess engines/versions/<tag>`, so old versions can still play. `current` means the code in this repository, which may already be ahead of the last tag.
 
@@ -87,21 +89,25 @@ An engine is `current`, a version tag such as `v3`, a launcher script such as `o
 
    ```bash
    git add -A
-   git commit -m "v5: quiescence search"
+   git commit -m "v6: MVV-LVA move ordering"
    ```
 
 2. Tag the commit and push it together with the tag:
 
    ```bash
-   git tag -a v5 -m "Quiescence search"
-   git push origin main v5
+   git tag -a v6 -m "MVV-LVA move ordering"
+   git push origin main v6
    ```
 
 3. Check the tag out into its own folder, so it can keep playing after the code changes:
 
    ```bash
-   git worktree add --detach "../Chess engines/versions/v5" v5
-   cd "../Chess engines/versions/v5" && uv sync
+   git worktree add --detach "../Chess engines/versions/v6" v6
+   cd "../Chess engines/versions/v6" && uv sync
    ```
 
 4. Measure its rating and add it to the chart above.
+
+## Plan
+
+Next improvements are listed in [PLAN.md](PLAN.md).
