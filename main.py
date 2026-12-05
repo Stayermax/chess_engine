@@ -30,7 +30,23 @@ def parse_position(args: list[str]) -> chess.Board:
     return board
 
 
+def parse_setoption(args: list[str]) -> tuple[str, str | None]:
+    """Split `name <id> [value <x>]` into the option name and its value (both may contain spaces)."""
+    if "value" in args:
+        value_index = args.index("value")
+        return " ".join(args[1:value_index]), " ".join(args[value_index + 1 :])
+    return " ".join(args[1:]), None
+
+
+def set_option(player: ModuleType, option: tuple[str, int, int], value: str) -> None:
+    attribute, low, high = option
+    setattr(player, attribute, max(low, min(high, int(value))))
+    log.info("%s set to %s", attribute, getattr(player, attribute))
+
+
 def main(player: ModuleType) -> None:
+    # UCI_OPTIONS maps a GUI option name to (module attribute, min, max), e.g. {"Depth": ("DEPTH", 1, 6)}
+    options: dict[str, tuple[str, int, int]] = getattr(player, "UCI_OPTIONS", {})
     board = chess.Board()
     for line in sys.stdin:
         log.debug("<< %s", line.rstrip())
@@ -42,7 +58,13 @@ def main(player: ModuleType) -> None:
         if command == "uci":
             send(f"id name {getattr(player, 'NAME', 'Chess engine')}")
             send("id author vpankrat")
+            for name, (attribute, low, high) in options.items():
+                send(f"option name {name} type spin default {getattr(player, attribute)} min {low} max {high}")
             send("uciok")
+        elif command == "setoption":
+            name, value = parse_setoption(args)
+            if name in options and value is not None:
+                set_option(player, options[name], value)
         elif command == "isready":
             send("readyok")
         elif command == "ucinewgame":
@@ -50,6 +72,8 @@ def main(player: ModuleType) -> None:
         elif command == "position":
             board = parse_position(args)
         elif command == "go":
+            if "depth" in args and "Depth" in options:
+                set_option(player, options["Depth"], args[args.index("depth") + 1])
             move = player.choose_move(board.copy())
             send(f"bestmove {move.uci() if move else '0000'}")
         elif command == "quit":

@@ -1,9 +1,11 @@
-import random
-
+import time
 import chess
+import random
 from protocol import send
 from dataclasses import dataclass
-import time
+
+from chess import Move
+# random.seed(179) # for reproducibility, but for real engines we have to be non-deterministic
 
 @dataclass
 class MoveScore:
@@ -11,9 +13,27 @@ class MoveScore:
     score: int
     evaluated_positions: int
 
+NAME = "Minimax Engine, no repetition + random shuffle"
 DEPTH = 3
+UCI_OPTIONS = {"Depth": ("DEPTH", 1, 6)}
 
-### EVALUATION FUNCTIONS ###
+### POSITION EVALUATION FUNCTIONS ###
+### Default evaluate
+def default_evaluate(board: chess.Board) -> int:
+    if board.is_checkmate():
+        return -1000000 if board.turn else 1000000
+    if board.is_stalemate():
+        return 0.5 if board.turn else -0.5
+    if board.is_insufficient_material():
+        return 0.5 if board.turn else -0.5
+    if board.is_seventyfive_moves():
+        return 0.5 if board.turn else -0.5
+    if board.is_fivefold_repetition():
+        return 0.5 if board.turn else -0.5
+    if board.is_repetition(3):
+        return 0.5 if board.turn else -0.5
+    return None
+
 ### V1: Count material
 def count_material(board: chess.Board) -> int:
     score = 0
@@ -42,7 +62,9 @@ def count_position(board: chess.Board) -> int:
     # account for promotion
     pass
 
-### V3: 
+
+### FUTURE POSITION EVALUATION FUNCTIONS ###
+### V1: Minimax
 def minmax(board: chess.Board, depth: int) -> [int, int]:
     default_score = default_evaluate(board)
     if default_score is not None:
@@ -56,8 +78,8 @@ def minmax(board: chess.Board, depth: int) -> [int, int]:
             board.push(move)
             score, evaluated_positions = minmax(board, depth - 1)
             evaluated_positions_total += evaluated_positions
-            board.pop()
             best_score = max(best_score, score)
+            board.pop()
         return best_score, evaluated_positions_total
     else:
         best_score = float('inf')
@@ -65,53 +87,104 @@ def minmax(board: chess.Board, depth: int) -> [int, int]:
             board.push(move)
             score, evaluated_positions = minmax(board, depth - 1)
             evaluated_positions_total += evaluated_positions
-            board.pop()
             best_score = min(best_score, score)
+            board.pop()
         return best_score, evaluated_positions_total
 
-### EVALUATION FUNCTIONS ###
-### V1: Count material
-def evaluate_v1(board: chess.Board) -> int:
+### V1: Alpha-Beta Pruning
+def alpha_beta(board: chess.Board, depth: int, alpha: int, beta: int) -> [int, int]:
     default_score = default_evaluate(board)
     if default_score is not None:
-        return default_score
-    return count_material(board)
+        return default_score, 1
+    if depth == 0:
+        return count_material(board), 1
+    evaluated_positions_total = 0
+    if board.turn:
+        best_score = -float('inf')
+        for move in board.legal_moves:
+            board.push(move)
+            score, evaluated_positions = alpha_beta(board, depth - 1, alpha, beta)
+            evaluated_positions_total += evaluated_positions
+            best_score = max(best_score, score)
+            board.pop()
+
+            alpha = max(alpha, best_score)
+            if alpha >= beta:
+                break
+        return best_score, evaluated_positions_total
+    else:
+        best_score = float('inf')
+        for move in board.legal_moves:
+            board.push(move)
+            score, evaluated_positions = alpha_beta(board, depth - 1, alpha, beta)
+            evaluated_positions_total += evaluated_positions
+            best_score = min(best_score, score)
+            board.pop()
+    
+            beta = min(beta, best_score)
+            if beta <= alpha:
+                break
+        return best_score, evaluated_positions_total
+
+### BOARD EVALUATION FUNCTIONS ###
+### V1: Count material
+def evaluate_v1(board: chess.Board) -> [list[MoveScore], int]:
+    move_scores = []
+    evaluated_positions_total = 0
+    moves = list[Move](board.legal_moves)
+    send(f"Evaluating {len(moves)} moves into the {DEPTH} steps future")
+    for move in moves:
+        board.push(move)
+        move_score = default_evaluate(board)
+        if move_score is None:
+            move_score = count_material(board)
+        move_scores.append(MoveScore(move, move_score, 1))
+        board.pop()
+    evaluated_positions_total = sum(move.evaluated_positions for move in move_scores)
+    move_scores.sort(key=lambda x: x.score, reverse=board.turn)
+    return move_scores, evaluated_positions_total
 
 ### V2: Classic Minimax
-def evaluate_v2(board: chess.Board) -> [int, int]:
-    return minmax(board, DEPTH)
+def evaluate_v2(board: chess.Board) -> [list[MoveScore], int]:
+    move_scores = []
+    evaluated_positions_total = 0
+    moves = list[Move](board.legal_moves)
+    send(f"Evaluating {len(moves)} moves into the {DEPTH} steps future")
+    for move in moves:
+        board.push(move)
+        move_score, evaluated_positions = minmax(board, DEPTH-1)
+        move_scores.append(MoveScore(move, move_score, evaluated_positions))
+        evaluated_positions_total += evaluated_positions
+        board.pop()
+    evaluated_positions_total = sum(move.evaluated_positions for move in move_scores)
+
+    random.shuffle(move_scores)
+    move_scores.sort(key=lambda x: x.score, reverse=board.turn)
+    return move_scores, evaluated_positions_total
 
 
-def default_evaluate(board: chess.Board) -> int:
-    if board.is_checkmate():
-        return -1000000 if board.turn else 1000000
-    if board.is_stalemate():
-        return 0
-    if board.is_insufficient_material():
-        return 0
-    if board.is_seventyfive_moves():
-        return 0
-    if board.is_fivefold_repetition():
-        return 0
-    return None
+### V3: Alpha-Beta Pruning
+def evaluate_v3(board: chess.Board) -> [int, int]:
+    move_scores = []
+    evaluated_positions_total = 0
+    moves = list[Move](board.legal_moves)
+    send(f"Evaluating {len(moves)} moves into the {DEPTH} steps future")
+    for move in moves:
+        board.push(move)
+        move_score, evaluated_positions = alpha_beta(board, DEPTH-1, -float('inf'), float('inf'))
+        move_scores.append(MoveScore(move, move_score, evaluated_positions))
+        evaluated_positions_total += evaluated_positions
+        board.pop()
+    evaluated_positions_total = sum(move.evaluated_positions for move in move_scores)
+    move_scores.sort(key=lambda x: x.score, reverse=board.turn)
+    return move_scores, evaluated_positions_total
+
 
 def choose_move(board: chess.Board) -> chess.Move | None:
     """Return the best move for the side to move, or None if there are no legal moves."""
-    moves = list(board.legal_moves)
-    move_scores = []
-    send(f"Evaluating {len(moves)} moves into the {DEPTH} steps future")
-    evaluated_positions_total = 0
     start = time.perf_counter()
-    for move in moves:
-        board.push(move)
-        score, evaluated_positions = evaluate_v2(board)
-        evaluated_positions_total += evaluated_positions
-        move_scores.append(MoveScore(move, score, evaluated_positions))
-        board.pop()
+    move_scores, evaluated_positions_total = evaluate_v2(board)
     end = time.perf_counter()
-    
-    move_scores.sort(key=lambda x: x.score, reverse=board.turn)
-    evaluated_positions_total += evaluated_positions_total
     send(f"Evaluated {evaluated_positions_total} positions in {round(end - start, 2)} seconds")
     send(f"Top 3 moves: {[f"{move.move.uci()}: {move.score}, {move.evaluated_positions}" for move in move_scores[:3]]}")
     return move_scores[0].move

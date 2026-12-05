@@ -1,6 +1,6 @@
 ## To see the engine logs:
 
-`tail -f "/Users/vpankrat/Personal/Chess engine/engine.log"`
+`tail -f "engine.log"`
 
 ## When new version is ready
 # 1. Commit
