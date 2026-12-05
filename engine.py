@@ -168,15 +168,22 @@ def evaluate_v3(board: chess.Board) -> [int, int]:
     move_scores = []
     evaluated_positions_total = 0
     moves = list[Move](board.legal_moves)
+    # shuffle before searching, not after: only the first move to reach the best score has an exact score,
+    # later moves cut off by alpha/beta may return a bound that merely ties it
+    random.shuffle(moves)
+    alpha, beta = -float('inf'), float('inf')
     send(f"Evaluating {len(moves)} moves into the {DEPTH} steps future")
     for move in moves:
         board.push(move)
-        move_score, evaluated_positions = alpha_beta(board, DEPTH-1, -float('inf'), float('inf'))
+        move_score, evaluated_positions = alpha_beta(board, DEPTH-1, alpha, beta)
+        board.pop()
         move_scores.append(MoveScore(move, move_score, evaluated_positions))
         evaluated_positions_total += evaluated_positions
-        board.pop()
-    evaluated_positions_total = sum(move.evaluated_positions for move in move_scores)
-    random.shuffle(move_scores)
+        if board.turn == chess.WHITE:
+            alpha = max(alpha, move_score)
+        else:
+            beta = min(beta, move_score)
+    # stable sort keeps the first-searched move first among equal scores
     move_scores.sort(key=lambda x: x.score, reverse=board.turn)
     return move_scores, evaluated_positions_total
 
