@@ -137,18 +137,21 @@ class MatchScore(BaseModel):
     wins: int = 0
     draws: int = 0
     losses: int = 0
+    plies: int = Field(default=0, description="Half-moves of all finished games, the opening moves included.")
 
     @property
     def games(self) -> int:
         """Count the finished games."""
         return self.wins + self.draws + self.losses
 
-    def add(self, points: float) -> None:
+    def add(self, points: float, plies: int) -> None:
         """Count one finished game.
 
         Args:
             points: What the first engine got: 1 for a win, 0.5 for a draw, 0 for a loss.
+            plies: How many half-moves the game lasted.
         """
+        self.plies += plies
         if points == 1:
             self.wins += 1
         elif points == 0:
@@ -188,13 +191,18 @@ class MatchScore(BaseModel):
             return None
         return (_elo_from_score(high) - _elo_from_score(low)) / 2
 
+    def average_plies(self) -> float | None:
+        """Find how many half-moves a game lasts on average, or None when there are no games."""
+        return self.plies / self.games if self.games else None
+
     def summary(self) -> str:
-        """Describe the score in one line, for example "+9 =3 -4 (66%), Elo +115 ± 170"."""
-        elo, margin = self.elo_difference(), self.elo_margin()
+        """Describe the score in one line, for example "+9 =3 -4 (66%), Elo +115 ± 170, 92 plies/game"."""
+        elo, margin, plies = self.elo_difference(), self.elo_margin(), self.average_plies()
         elo_text = "unknown" if elo is None else f"{round(elo):+d}"
         margin_text = " ± ?" if margin is None else f" ± {round(margin)}"
+        plies_text = "" if plies is None else f", {plies:.0f} plies/game"
         percent = 0 if self.games == 0 else 100 * self._score()
-        return f"+{self.wins} ={self.draws} -{self.losses} ({percent:.0f}%), Elo {elo_text}{margin_text}"
+        return f"+{self.wins} ={self.draws} -{self.losses} ({percent:.0f}%), Elo {elo_text}{margin_text}{plies_text}"
 
     def _score(self) -> float:
         """Find the share of points the first engine got, from 0 to 1."""
@@ -318,7 +326,7 @@ def run_match(
             for match_stats, one_game_stats in zip(stats, game_stats):
                 match_stats.merge(one_game_stats)
             _, first_is_white = schedule_game(futures[future])
-            score.add(points_for_first(game.headers["Result"], first_is_white))
+            score.add(points_for_first(game.headers["Result"], first_is_white), game.end().ply())
             print(game, file=pgn_file, end="\n\n", flush=True)
             logger.info(
                 "game %d/%d: %s - %s %s, %s after %d plies | %s",

@@ -11,8 +11,8 @@ xychart-beta
     title "Elo at depth"
     x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3]
     y-axis "Elo" 800 --> 1700
-    bar [950, 1028, 1008, 1235, 1455, 1573]
-    line [950, 1028, 1008, 1235, 1455, 1573]
+    bar [950, 1028, 1008, 1235, 1455, 1521]
+    line [950, 1028, 1008, 1235, 1455, 1521]
 ```
 
 | Version | Depth | Elo | How it was measured |
@@ -22,11 +22,27 @@ xychart-beta
 | v3 | 3 | 1008 ± 49 | 100 games each against v2 and v4 |
 | v4 | 3 | 1235 ± 63 | 100 games against Stockfish 1320 |
 | v4 | 4 | 1455 ± 65 | 100 games against Stockfish 1320 |
-| v5 | 3 | 1573 ± 166 | 32 games against v4 |
+| v5 | 3 | 1521 ± 62 | 100 games against Stockfish 1500 |
 
-The anchor is Stockfish with `UCI_LimitStrength` and `UCI_Elo=1320`, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
+The anchors are Stockfish with `UCI_LimitStrength` and `UCI_Elo` set to 1320 or 1500, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
 
 v2 and v3 have the same strength: at a fixed depth alpha-beta finds the same moves as minimax, only faster. Its gain shows up as the deeper search it makes affordable.
+
+## Game length and search effort
+
+Plies (half-moves) per game include the two opening moves set by `match.py`. Positions per move and seconds per move are averages over all moves of the version under test; `match.py` reports them since v5, so the older matches have no numbers there.
+
+| Match | Depth | Games | Plies per game | Positions per move | Seconds per move |
+|---|---|---|---|---|---|
+| v1 vs v2 | 3 | 100 | 91 | – | – |
+| v2 vs v3 | 3 | 100 | 122 | – | – |
+| v2 vs v4 | 3 | 100 | 101 | – | – |
+| v4 vs v3 | 3 | 100 | 114 | – | – |
+| v4 vs Stockfish 1320 | 3 | 100 | 98 | – | – |
+| v4 vs Stockfish 1320 | 4 | 100 | 95 | – | – |
+| v5 vs Stockfish 1500 | 3 | 100 | 98 | 725 674 | 16.24 |
+
+Games last about 100 plies (50 moves) whatever the versions: the engines cannot finish a won endgame quickly (no mate distance, no endgame evaluation yet), and many games end in threefold repetition instead. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss.
 
 ## Versions
 
@@ -71,7 +87,7 @@ uv run pytest tests/integrational_tests -s
 
 ## Matches
 
-`match.py` plays many games at once, prints the score and an Elo estimate, and saves the games to `../Chess engines/matches/` as PGN. Each opening is played twice, once with each color. For each engine it also prints the average positions per move (from the `nodes` of its `info` line), seconds per move and positions per second.
+`match.py` plays many games at once, prints the score, an Elo estimate and the average game length in plies, and saves the games to `../Chess engines/matches/` as PGN. Each opening is played twice, once with each color. For each engine it also prints the average positions per move (from the `nodes` of its `info` line), seconds per move and positions per second.
 
 The code in progress against the last release, at the same depth:
 

@@ -60,6 +60,14 @@ def test_player_limit(case: dict[str, Any]) -> None:
     assert (limit.depth, limit.time) == (case["expected_depth"], case["expected_time"])
 
 
+@_cases("test_average_plies")
+def test_average_plies(case: dict[str, Any]) -> None:
+    score = match.MatchScore()
+    for points, plies in case["games"]:
+        score.add(points, plies)
+    assert score.average_plies() == case["expected_plies"]
+
+
 @_cases("test_search_stats_averages")
 def test_search_stats_averages(case: dict[str, Any]) -> None:
     stats = match.SearchStats()

@@ -28,6 +28,10 @@
     {"id": "movetime-only", "depth": null, "movetime": 0.5, "expected_depth": null, "expected_time": 0.5},
     {"id": "engine-default", "depth": null, "movetime": null, "expected_depth": null, "expected_time": null}
   ],
+  "test_average_plies": [
+    {"id": "three-games", "games": [[1.0, 60], [0.5, 120], [0.0, 90]], "expected_plies": 90},
+    {"id": "no-games", "games": [], "expected_plies": null}
+  ],
   "test_search_stats_averages": [
     {"id": "two-moves", "moves": [[1000, 0.5], [3000, 1.5]], "expected_nodes": 2000, "expected_seconds": 1.0, "expected_nodes_per_second": 2000},
     {"id": "engine-without-node-counts", "moves": [[null, 0.5], [null, 1.5]], "expected_nodes": null, "expected_seconds": 1.0, "expected_nodes_per_second": null},
