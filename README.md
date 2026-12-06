@@ -9,10 +9,10 @@ Elo of every version at search depth 3-5:
 ```mermaid
 xychart-beta
     title "Elo at depth"
-    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3, v6d4, v7d3, v7d5]
-    y-axis "Elo" 800 --> 1700
-    bar [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574, 1651]
-    line [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574, 1651]
+    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3, v6d4, v7d3, v7d5, v9d5]
+    y-axis "Elo" 800 --> 1900
+    bar [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574, 1651, 1831]
+    line [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574, 1651, 1831]
 ```
 
 | Version | Depth | Elo | How it was measured |
@@ -28,10 +28,13 @@ xychart-beta
 | v6 | 3 | 1497 ± 69 | 100 games against Stockfish 1500, real repetition rule |
 | v7 | 3 | 1574 ± 70 | 100 games against Stockfish 1500, real repetition rule |
 | v7 | 5 | 1651 ± 68 | 100 games against Stockfish 1700, real repetition rule, [PyPy](#pypy) |
+| v9 | 5 | 1831 ± 73 | 100 games against Stockfish 1700, real repetition rule, [PyPy](#pypy) |
 
 The anchors are Stockfish with `UCI_LimitStrength` and `UCI_Elo` set to 1320, 1500 or 1700, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
 
 v2 and v3 have the same strength: at a fixed depth alpha-beta finds the same moves as minimax, only faster. Its gain shows up as the deeper search it makes affordable. The same holds for v5 and v6: move ordering does not change the result of the search, only how many positions it takes to get there.
+
+v9 is the exception: killer moves and iterative deepening give the best move the same score as in v8 at the same depth, yet v9 scores 180 Elo more. The evaluation is coarse, so several moves often tie for the best score. v8 plays the first of them in random order; v9 plays the one that was best at the previous depth, a tie-break by a shallower search that costs nothing.
 
 Until v7, `match.py` ended a game in a draw as soon as the side to move could reach a threefold repetition or the fifty-move rule with its next move, not only once it had happened. That cut short won endgames where the winning side repeats a position once on its way to mate. All ratings above the last two rows were measured that way. Since v7 a game ends only on a real threefold repetition or after fifty moves; v6 measured under both rules gives 1507 and 1497, the same within the margin, but its draws drop from 12 to 1 per 100 games.
 
@@ -54,8 +57,9 @@ Wins, draws and losses are counted for the first engine of the match. Plies (hal
 | v7 vs Stockfish 1500, real repetition rule | 3 | 100 | 60 | 1 | 39 | 97 | 5 277 | 0.15 |
 | v7 vs Stockfish 1700, real repetition rule, PyPy | 5 | 100 | 41 | 4 | 55 | 110 | 218 645 | 2.55 |
 | v8 vs Stockfish 1700, real repetition rule, PyPy | 5 | 10 | 7 | 0 | 3 | 93 | 162 445 | 1.08 |
+| v9 vs Stockfish 1700, real repetition rule, PyPy | 5 | 100 | 66 | 4 | 30 | 97 | 77 963 | 0.63 |
 
-Games last about 100 plies (50 moves) whatever the versions. Up to v6 the engines could not finish a won endgame quickly, and under the old draw rule many such games ended in threefold repetition instead. With the real rule nearly every game is played out to mate, which keeps them long even though v7 mates a lone king in 12 to 16 moves. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours. v8 plays the same moves as v7 at the same depth, so its 10 games only measure speed: a move takes 1.08 s instead of 2.55 s.
+Games last about 100 plies (50 moves) whatever the versions. Up to v6 the engines could not finish a won endgame quickly, and under the old draw rule many such games ended in threefold repetition instead. With the real rule nearly every game is played out to mate, which keeps them long even though v7 mates a lone king in 12 to 16 moves. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours. v8 plays the same moves as v7 at the same depth, so its 10 games only measure speed: a move takes 1.08 s instead of 2.55 s. v9 searches a third of the positions of v7 at depth 5 and takes 0.63 s per move, so its 100 games took 8 minutes.
 
 ## Versions
 
