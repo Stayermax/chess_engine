@@ -4,7 +4,15 @@ from pathlib import Path
 import chess
 import pytest
 
-from engines import engine_v1, engine_v2, engine_v3, engine_v4, engine_v5, engine_v6
+from engines import (
+    engine_v1,
+    engine_v2,
+    engine_v3,
+    engine_v4,
+    engine_v5,
+    engine_v6,
+    engine_v7,
+)
 
 _INPUTS_PATH = Path(__file__).parent / "inputs" / "test_engines_input.json"
 _CASES = json.loads(_INPUTS_PATH.read_text(encoding="utf-8"))
@@ -16,6 +24,7 @@ EVALUATIONS = {
     "v4": engine_v4.count_position,
     "v5": engine_v5.count_position,
     "v6": engine_v6.count_position,
+    "v7": engine_v7.count_position,
 }
 
 

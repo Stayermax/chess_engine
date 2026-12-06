@@ -13,7 +13,7 @@ import chess
 
 from protocol import log, send
 
-DEFAULT_PLAYER = "engines.engine_v6"
+DEFAULT_PLAYER = "engines.engine_v7"
 
 
 def parse_position(args: list[str]) -> chess.Board:

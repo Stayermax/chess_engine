@@ -43,5 +43,13 @@
     {"id": "first-wins-with-black", "result": "0-1", "first_is_white": false, "expected_points": 1.0},
     {"id": "first-loses-with-white", "result": "0-1", "first_is_white": true, "expected_points": 0.0},
     {"id": "draw", "result": "1/2-1/2", "first_is_white": false, "expected_points": 0.5}
+  ],
+  "test_game_end": [
+    {"id": "game-goes-on", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "moves": [], "expected": null},
+    {"id": "checkmate", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "moves": ["f2f3", "e7e5", "g2g4", "d8h4"], "expected": ["0-1", "checkmate"]},
+    {"id": "next-move-could-repeat-three-times", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "moves": ["g1f3", "g8f6", "f3g1", "f6g8", "g1f3", "g8f6", "f3g1"], "expected": null},
+    {"id": "threefold-repetition", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "moves": ["g1f3", "g8f6", "f3g1", "f6g8", "g1f3", "g8f6", "f3g1", "f6g8"], "expected": ["1/2-1/2", "threefold_repetition"]},
+    {"id": "next-move-could-reach-fifty-moves", "fen": "8/8/3k4/8/8/8/8/K6R w - - 99 80", "moves": [], "expected": null},
+    {"id": "fifty-moves", "fen": "8/8/3k4/8/8/8/8/K6R w - - 100 80", "moves": [], "expected": ["1/2-1/2", "fifty_moves"]}
   ]
 }

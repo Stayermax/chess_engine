@@ -444,9 +444,9 @@ def _play_until_end(board: chess.Board, sides: dict[chess.Color, _Side]) -> tupl
     """
     loss_for_side_to_move = {chess.WHITE: "0-1", chess.BLACK: "1-0"}
     while board.ply() < MAX_PLIES:
-        outcome = board.outcome(claim_draw=True)
-        if outcome is not None:
-            return outcome.result(), outcome.termination.name.lower()
+        end = game_end(board)
+        if end is not None:
+            return end
         side = sides[board.turn]
         try:
             start = time.perf_counter()
@@ -460,6 +460,29 @@ def _play_until_end(board: chess.Board, sides: dict[chess.Color, _Side]) -> tupl
             return loss_for_side_to_move[board.turn], "no move"
         board.push(played.move)
     return "1/2-1/2", "max plies"
+
+
+def game_end(board: chess.Board) -> tuple[str, str] | None:
+    """Tell whether the game is over in the current position.
+
+    Threefold repetition and the fifty-move rule end the game only once they have happened on the board.
+    `board.outcome(claim_draw=True)` would also end it when the side to move merely could reach them with its next
+    move, which cuts short won endgames where the winning side repeats a position once on its way to mate.
+
+    Args:
+        board: Position with the moves that led to it, which repetitions are counted from.
+
+    Returns:
+        The PGN result and why the game ended, such as ("1/2-1/2", "threefold_repetition"), or None if it goes on.
+    """
+    outcome = board.outcome()
+    if outcome is not None:
+        return outcome.result(), outcome.termination.name.lower()
+    if board.is_repetition(3):
+        return "1/2-1/2", chess.Termination.THREEFOLD_REPETITION.name.lower()
+    if board.is_fifty_moves():
+        return "1/2-1/2", chess.Termination.FIFTY_MOVES.name.lower()
+    return None
 
 
 def points_for_first(result: str, first_is_white: bool) -> float:

@@ -35,7 +35,7 @@ from dataclasses import dataclass
 
 import chess
 
-from defaults import PIECE_SQUARE_TABLES, PIECE_VALUE
+from defaults import PIECE_MIDDLEGAME_SQUARE_TABLES, PIECE_VALUE
 from protocol import send
 
 
@@ -75,9 +75,9 @@ def count_position(board: chess.Board) -> int:
     score = 0
     for piece_type in PIECE_VALUE.keys():
         for square in board.pieces(piece_type, chess.WHITE):
-            score += PIECE_VALUE[piece_type] + PIECE_SQUARE_TABLES[piece_type][chess.square_mirror(square)]
+            score += PIECE_VALUE[piece_type] + PIECE_MIDDLEGAME_SQUARE_TABLES[piece_type][chess.square_mirror(square)]
         for square in board.pieces(piece_type, chess.BLACK):
-            score -= PIECE_VALUE[piece_type] + PIECE_SQUARE_TABLES[piece_type][square]
+            score -= PIECE_VALUE[piece_type] + PIECE_MIDDLEGAME_SQUARE_TABLES[piece_type][square]
     return score
 
 

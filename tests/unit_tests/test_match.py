@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import chess
 import pytest
 
 import match
@@ -84,6 +85,15 @@ def test_search_stats_merge_adds_up_both_games() -> None:
     second_game.add(3000, 1.0)
     first_game.merge(second_game)
     assert (first_game.moves, first_game.average_nodes(), first_game.average_seconds()) == (2, 2000, 1.0)
+
+
+@_cases("test_game_end")
+def test_game_end(case: dict[str, Any]) -> None:
+    board = chess.Board(case["fen"])
+    for move in case["moves"]:
+        board.push_uci(move)
+    expected = None if case["expected"] is None else tuple(case["expected"])
+    assert match.game_end(board) == expected
 
 
 @_cases("test_points_for_first")

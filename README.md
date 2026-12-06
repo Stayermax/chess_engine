@@ -9,10 +9,10 @@ Elo of every version at search depth 3-4:
 ```mermaid
 xychart-beta
     title "Elo at depth"
-    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3, v6d4]
+    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3, v6d4, v7d3]
     y-axis "Elo" 800 --> 1700
-    bar [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521]
-    line [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521]
+    bar [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574]
+    line [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574]
 ```
 
 | Version | Depth | Elo | How it was measured |
@@ -25,28 +25,34 @@ xychart-beta
 | v5 | 3 | 1521 ± 62 | 100 games against Stockfish 1500 |
 | v6 | 3 | 1507 ± 65 | 100 games against Stockfish 1500 |
 | v6 | 4 | 1521 ± 61 | 100 games against Stockfish 1500 |
+| v6 | 3 | 1497 ± 69 | 100 games against Stockfish 1500, real repetition rule |
+| v7 | 3 | 1574 ± 70 | 100 games against Stockfish 1500, real repetition rule |
 
 The anchors are Stockfish with `UCI_LimitStrength` and `UCI_Elo` set to 1320 or 1500, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
 
 v2 and v3 have the same strength: at a fixed depth alpha-beta finds the same moves as minimax, only faster. Its gain shows up as the deeper search it makes affordable. The same holds for v5 and v6: move ordering does not change the result of the search, only how many positions it takes to get there.
 
-## Game length and search effort
+Until v7, `match.py` ended a game in a draw as soon as the side to move could reach a threefold repetition or the fifty-move rule with its next move, not only once it had happened. That cut short won endgames where the winning side repeats a position once on its way to mate. All ratings above the last two rows were measured that way. Since v7 a game ends only on a real threefold repetition or after fifty moves; v6 measured under both rules gives 1507 and 1497, the same within the margin, but its draws drop from 12 to 1 per 100 games.
 
-Plies (half-moves) per game include the two opening moves set by `match.py`. Positions per move and seconds per move are averages over all moves of the version under test; `match.py` reports them since v5, so the older matches have no numbers there.
+## Match results
 
-| Match | Depth | Games | Plies per game | Positions per move | Seconds per move |
-|---|---|---|---|---|---|
-| v1 vs v2 | 3 | 100 | 91 | – | – |
-| v2 vs v3 | 3 | 100 | 122 | – | – |
-| v2 vs v4 | 3 | 100 | 101 | – | – |
-| v4 vs v3 | 3 | 100 | 114 | – | – |
-| v4 vs Stockfish 1320 | 3 | 100 | 98 | – | – |
-| v4 vs Stockfish 1320 | 4 | 100 | 95 | – | – |
-| v5 vs Stockfish 1500 | 3 | 100 | 98 | 725 674 | 16.24 |
-| v6 vs Stockfish 1500 | 3 | 100 | 96 | 4 792 | 0.12 |
-| v6 vs Stockfish 1500 | 4 | 100 | 99 | 22 441 | 0.61 |
+Wins, draws and losses are counted for the first engine of the match. Plies (half-moves) per game include the two opening moves set by `match.py`. Positions per move and seconds per move are averages over all moves of the version under test; `match.py` reports them since v5, so the older matches have no numbers there.
 
-Games last about 100 plies (50 moves) whatever the versions: the engines cannot finish a won endgame quickly (no mate distance, no endgame evaluation yet), and many games end in threefold repetition instead. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours.
+| Match | Depth | Games | Wins | Draws | Losses | Plies per game | Positions per move | Seconds per move |
+|---|---|---|---|---|---|---|---|---|
+| v1 vs v2 | 3 | 100 | 5 | 68 | 27 | 91 | – | – |
+| v2 vs v3 | 3 | 100 | 34 | 26 | 40 | 122 | – | – |
+| v2 vs v4 | 3 | 100 | 15 | 27 | 58 | 101 | – | – |
+| v4 vs v3 | 3 | 100 | 66 | 33 | 1 | 114 | – | – |
+| v4 vs Stockfish 1320 | 3 | 100 | 28 | 20 | 52 | 98 | – | – |
+| v4 vs Stockfish 1320 | 4 | 100 | 58 | 21 | 21 | 95 | – | – |
+| v5 vs Stockfish 1500 | 3 | 100 | 44 | 18 | 38 | 98 | 725 674 | 16.24 |
+| v6 vs Stockfish 1500 | 3 | 100 | 45 | 12 | 43 | 96 | 4 792 | 0.12 |
+| v6 vs Stockfish 1500 | 4 | 100 | 42 | 22 | 36 | 99 | 22 441 | 0.61 |
+| v6 vs Stockfish 1500, real repetition rule | 3 | 100 | 49 | 1 | 50 | 99 | 4 539 | 0.12 |
+| v7 vs Stockfish 1500, real repetition rule | 3 | 100 | 60 | 1 | 39 | 97 | 5 277 | 0.15 |
+
+Games last about 100 plies (50 moves) whatever the versions. Up to v6 the engines could not finish a won endgame quickly, and under the old draw rule many such games ended in threefold repetition instead. With the real rule nearly every game is played out to mate, which keeps them long even though v7 mates a lone king in 12 to 16 moves. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours.
 
 ## Versions
 
@@ -58,6 +64,7 @@ Games last about 100 plies (50 moves) whatever the versions: the engines cannot 
 | [v4](engines/engine_v4.py) | Piece-square tables from the [Simplified Evaluation Function](https://www.chessprogramming.org/Simplified_Evaluation_Function) |
 | [v5](engines/engine_v5.py) | Quiescence search: at depth 0 captures are searched until the position is quiet |
 | [v6](engines/engine_v6.py) | MVV-LVA move ordering: captures of the most valuable victim with the cheapest attacker are searched first |
+| [v7](engines/engine_v7.py) | Mate distance, tapered evaluation with an endgame king table, mop-up evaluation that drives a lone king to the edge |
 
 Each version is one self-contained file in [`engines/`](engines) with only the code that version plays with, and a description at the top: what changed, how the search and the evaluation work, known weaknesses and the rating. `main.py` plays the latest one, set in `DEFAULT_PLAYER`.
 
@@ -93,7 +100,7 @@ uv run pytest tests/integrational_tests -s
 
 ## Matches
 
-`match.py` plays many games at once, prints the score, an Elo estimate and the average game length in plies, and saves the games to `../Chess engines/matches/` as PGN. Each opening is played twice, once with each color. For each engine it also prints the average positions per move (from the `nodes` of its `info` line), seconds per move and positions per second.
+`match.py` plays many games at once, prints the score, an Elo estimate and the average game length in plies, and saves the games to `../Chess engines/matches/` as PGN. Each opening is played twice, once with each color. A game ends on checkmate, stalemate, insufficient material, a threefold repetition that has happened on the board, the fifty-move rule, or after 400 plies. For each engine it also prints the average positions per move (from the `nodes` of its `info` line), seconds per move and positions per second.
 
 The code in progress against the last release, at the same depth:
 
@@ -117,31 +124,33 @@ An engine is `current`, a version tag such as `v3`, a launcher script such as `o
 1. Write the new version in its own file, starting from a copy of the latest one, and make `main.py` play it:
 
    ```bash
-   cp engines/engine_v6.py engines/engine_v7.py
+   cp engines/engine_v7.py engines/engine_v8.py
    ```
 
-   Set `DEFAULT_PLAYER = "engines.engine_v7"` in `main.py`, then update the description at the top of the new file.
+   Set `DEFAULT_PLAYER = "engines.engine_v8"` in `main.py`, then update the description at the top of the new file.
 
 2. Commit the changes:
 
    ```bash
    git add -A
-   git commit -m "v7: endgame evaluation"
+   git commit -m "v8: opening book"
    ```
 
 3. Tag the commit and push it together with the tag:
 
    ```bash
-   git tag -a v7 -m "Endgame evaluation"
-   git push origin main v7
+   git tag -a v8 -m "Opening book"
+   git push origin main v8
    ```
 
 4. Check the tag out into its own folder, so it can keep playing after the code changes:
 
    ```bash
-   git worktree add --detach "../Chess engines/versions/v7" v7
-   cd "../Chess engines/versions/v7" && uv sync
+   git worktree add --detach "../Chess engines/versions/v8" v8
+   cd "../Chess engines/versions/v8" && uv sync
    ```
+
+   Add the new version to the integration tests in `tests/integrational_tests/inputs/`.
 
 5. Measure its rating and add it to the chart above.
 
