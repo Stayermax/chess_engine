@@ -78,6 +78,24 @@ uv sync
 
 In En Croissant, add a local engine and point it to `engine.sh`. The search depth is the `Depth` option: set it in the engine settings, or pick a depth in analysis mode.
 
+### PyPy
+
+The same code runs under [PyPy](https://pypy.org/), whose JIT compiler makes the search 1.5 to 3 times faster the deeper it goes, about one extra ply for the same time. PyPy is at Python 3.11 while the project asks for 3.12, so it gets its own environment with only python-chess:
+
+```bash
+uv venv --python pypy@3.11 .venv-pypy
+uv pip install --python .venv-pypy/bin/python chess
+```
+
+Then use `engine-pypy.sh` instead of `engine.sh`, in En Croissant or in `match.py`:
+
+```bash
+uv run python match.py engine-pypy.sh stockfish --games 100 --first-depth 5 \
+  --second-movetime 0.5 \
+  --second-option UCI_LimitStrength=true --second-option UCI_Elo=1700 \
+  --second-elo 1700
+```
+
 ## Engine logs
 
 Every engine writes everything it receives and sends to `engine.log` in its own folder:
