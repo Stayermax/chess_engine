@@ -9,10 +9,10 @@ Elo of every version at search depth 3-4:
 ```mermaid
 xychart-beta
     title "Elo at depth"
-    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3]
+    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3]
     y-axis "Elo" 800 --> 1700
-    bar [950, 1028, 1008, 1235, 1455, 1521]
-    line [950, 1028, 1008, 1235, 1455, 1521]
+    bar [950, 1028, 1008, 1235, 1455, 1521, 1507]
+    line [950, 1028, 1008, 1235, 1455, 1521, 1507]
 ```
 
 | Version | Depth | Elo | How it was measured |
@@ -23,10 +23,11 @@ xychart-beta
 | v4 | 3 | 1235 ± 63 | 100 games against Stockfish 1320 |
 | v4 | 4 | 1455 ± 65 | 100 games against Stockfish 1320 |
 | v5 | 3 | 1521 ± 62 | 100 games against Stockfish 1500 |
+| v6 | 3 | 1507 ± 65 | 100 games against Stockfish 1500 |
 
 The anchors are Stockfish with `UCI_LimitStrength` and `UCI_Elo` set to 1320 or 1500, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
 
-v2 and v3 have the same strength: at a fixed depth alpha-beta finds the same moves as minimax, only faster. Its gain shows up as the deeper search it makes affordable.
+v2 and v3 have the same strength: at a fixed depth alpha-beta finds the same moves as minimax, only faster. Its gain shows up as the deeper search it makes affordable. The same holds for v5 and v6: move ordering does not change the result of the search, only how many positions it takes to get there.
 
 ## Game length and search effort
 
@@ -41,8 +42,9 @@ Plies (half-moves) per game include the two opening moves set by `match.py`. Pos
 | v4 vs Stockfish 1320 | 3 | 100 | 98 | – | – |
 | v4 vs Stockfish 1320 | 4 | 100 | 95 | – | – |
 | v5 vs Stockfish 1500 | 3 | 100 | 98 | 725 674 | 16.24 |
+| v6 vs Stockfish 1500 | 3 | 100 | 96 | 4 792 | 0.12 |
 
-Games last about 100 plies (50 moves) whatever the versions: the engines cannot finish a won endgame quickly (no mate distance, no endgame evaluation yet), and many games end in threefold repetition instead. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss.
+Games last about 100 plies (50 moves) whatever the versions: the engines cannot finish a won endgame quickly (no mate distance, no endgame evaluation yet), and many games end in threefold repetition instead. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours.
 
 ## Versions
 
