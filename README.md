@@ -4,15 +4,15 @@ A chess engine in Python, written to learn how engines think. The rules come fro
 
 ## Rating
 
-Elo of every version at search depth 3-4:
+Elo of every version at search depth 3-5:
 
 ```mermaid
 xychart-beta
     title "Elo at depth"
-    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3, v6d4, v7d3]
+    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3, v6d4, v7d3, v7d5]
     y-axis "Elo" 800 --> 1700
-    bar [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574]
-    line [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574]
+    bar [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574, 1651]
+    line [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521, 1574, 1651]
 ```
 
 | Version | Depth | Elo | How it was measured |
@@ -27,8 +27,9 @@ xychart-beta
 | v6 | 4 | 1521 ± 61 | 100 games against Stockfish 1500 |
 | v6 | 3 | 1497 ± 69 | 100 games against Stockfish 1500, real repetition rule |
 | v7 | 3 | 1574 ± 70 | 100 games against Stockfish 1500, real repetition rule |
+| v7 | 5 | 1651 ± 68 | 100 games against Stockfish 1700, real repetition rule, [PyPy](#pypy) |
 
-The anchors are Stockfish with `UCI_LimitStrength` and `UCI_Elo` set to 1320 or 1500, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
+The anchors are Stockfish with `UCI_LimitStrength` and `UCI_Elo` set to 1320, 1500 or 1700, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
 
 v2 and v3 have the same strength: at a fixed depth alpha-beta finds the same moves as minimax, only faster. Its gain shows up as the deeper search it makes affordable. The same holds for v5 and v6: move ordering does not change the result of the search, only how many positions it takes to get there.
 
@@ -51,6 +52,7 @@ Wins, draws and losses are counted for the first engine of the match. Plies (hal
 | v6 vs Stockfish 1500 | 4 | 100 | 42 | 22 | 36 | 99 | 22 441 | 0.61 |
 | v6 vs Stockfish 1500, real repetition rule | 3 | 100 | 49 | 1 | 50 | 99 | 4 539 | 0.12 |
 | v7 vs Stockfish 1500, real repetition rule | 3 | 100 | 60 | 1 | 39 | 97 | 5 277 | 0.15 |
+| v7 vs Stockfish 1700, real repetition rule, PyPy | 5 | 100 | 41 | 4 | 55 | 110 | 218 645 | 2.55 |
 
 Games last about 100 plies (50 moves) whatever the versions. Up to v6 the engines could not finish a won endgame quickly, and under the old draw rule many such games ended in threefold repetition instead. With the real rule nearly every game is played out to mate, which keeps them long even though v7 mates a lone king in 12 to 16 moves. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours.
 

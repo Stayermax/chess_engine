@@ -32,6 +32,7 @@ Known weaknesses
       iterative deepening, no transposition table.
 
 Rating: 1574 +- 70 Elo at depth 3, from 100 games against Stockfish 1500 (v6 scores 1497 +- 69 under the same rules).
+1651 +- 68 Elo at depth 5 under PyPy, from 100 games against Stockfish 1700.
 """
 
 import random
