@@ -1,6 +1,6 @@
 """UCI loop that plays with any module exposing choose_move(board).
 
-Usage: python main.py [player_module]   (default: engine)
+Usage: python main.py [player_module]   (default: the latest version in engines/)
 """
 
 import importlib
@@ -12,6 +12,8 @@ from types import ModuleType
 import chess
 
 from protocol import log, send
+
+DEFAULT_PLAYER = "engines.engine_v6"
 
 
 def parse_position(args: list[str]) -> chess.Board:
@@ -81,9 +83,10 @@ def main(player: ModuleType) -> None:
 
 
 if __name__ == "__main__":
-    player_name = sys.argv[1] if len(sys.argv) > 1 else "engine"
+    player_name = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PLAYER
+    log_name = "engine" if player_name == DEFAULT_PLAYER else player_name
     logging.basicConfig(
-        filename=Path(__file__).with_name(f"{player_name}.log"),
+        filename=Path(__file__).with_name(f"{log_name}.log"),
         level=logging.DEBUG,
         format="%(asctime)s %(name)s: %(message)s",
         datefmt="%H:%M:%S",

@@ -9,10 +9,10 @@ Elo of every version at search depth 3-4:
 ```mermaid
 xychart-beta
     title "Elo at depth"
-    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3]
+    x-axis [v1d3, v2d3, v3d3, v4d3, v4d4, v5d3, v6d3, v6d4]
     y-axis "Elo" 800 --> 1700
-    bar [950, 1028, 1008, 1235, 1455, 1521, 1507]
-    line [950, 1028, 1008, 1235, 1455, 1521, 1507]
+    bar [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521]
+    line [950, 1028, 1008, 1235, 1455, 1521, 1507, 1521]
 ```
 
 | Version | Depth | Elo | How it was measured |
@@ -24,6 +24,7 @@ xychart-beta
 | v4 | 4 | 1455 ± 65 | 100 games against Stockfish 1320 |
 | v5 | 3 | 1521 ± 62 | 100 games against Stockfish 1500 |
 | v6 | 3 | 1507 ± 65 | 100 games against Stockfish 1500 |
+| v6 | 4 | 1521 ± 61 | 100 games against Stockfish 1500 |
 
 The anchors are Stockfish with `UCI_LimitStrength` and `UCI_Elo` set to 1320 or 1500, whose rating is calibrated to the [CCRL](https://computerchess.org.uk/ccrl/) engine rating list, so these numbers are on the engine scale, not FIDE or Lichess. The older versions are too weak to score against Stockfish, so they are rated through matches with each other and with v4; the ratings are a weighted fit of all those matches. Margins are 95% intervals.
 
@@ -43,6 +44,7 @@ Plies (half-moves) per game include the two opening moves set by `match.py`. Pos
 | v4 vs Stockfish 1320 | 4 | 100 | 95 | – | – |
 | v5 vs Stockfish 1500 | 3 | 100 | 98 | 725 674 | 16.24 |
 | v6 vs Stockfish 1500 | 3 | 100 | 96 | 4 792 | 0.12 |
+| v6 vs Stockfish 1500 | 4 | 100 | 99 | 22 441 | 0.61 |
 
 Games last about 100 plies (50 moves) whatever the versions: the engines cannot finish a won endgame quickly (no mate distance, no endgame evaluation yet), and many games end in threefold repetition instead. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours.
 
@@ -50,14 +52,16 @@ Games last about 100 plies (50 moves) whatever the versions: the engines cannot 
 
 | Version | What changed |
 |---|---|
-| v1 | Minimax over material count |
-| v2 | Draw penalty, threefold repetition check, random choice among equal moves, depth set from the GUI |
-| v3 | Alpha-beta pruning, scores in centipawns, UCI `info` line |
-| v4 | Piece-square tables from the [Simplified Evaluation Function](https://www.chessprogramming.org/Simplified_Evaluation_Function) |
-| v5 | Quiescence search: at depth 0 captures are searched until the position is quiet |
-| v6 | MVV-LVA move ordering: captures of the most valuable victim with the cheapest attacker are searched first |
+| [v1](engines/engine_v1.py) | Minimax over material count |
+| [v2](engines/engine_v2.py) | Draw penalty, threefold repetition check, random choice among equal moves |
+| [v3](engines/engine_v3.py) | Alpha-beta pruning, scores in centipawns, UCI `info` line |
+| [v4](engines/engine_v4.py) | Piece-square tables from the [Simplified Evaluation Function](https://www.chessprogramming.org/Simplified_Evaluation_Function) |
+| [v5](engines/engine_v5.py) | Quiescence search: at depth 0 captures are searched until the position is quiet |
+| [v6](engines/engine_v6.py) | MVV-LVA move ordering: captures of the most valuable victim with the cheapest attacker are searched first |
 
-Every released version is a git tag (`v1`, `v2`, …) and is checked out next to this repository in `../Chess engines/versions/<tag>`, so old versions can still play. `current` means the code in this repository, which may already be ahead of the last tag.
+Each version is one self-contained file in [`engines/`](engines) with only the code that version plays with, and a description at the top: what changed, how the search and the evaluation work, known weaknesses and the rating. `main.py` plays the latest one, set in `DEFAULT_PLAYER`.
+
+Every released version is also a git tag (`v1`, `v2`, …) and is checked out next to this repository in `../Chess engines/versions/<tag>`, so old versions can still play in matches. `current` means the code in this repository, which may already be ahead of the last tag.
 
 ## Setup
 
@@ -81,7 +85,7 @@ tail -f engine.log
 uv run pytest
 ```
 
-`tests/integrational_tests` starts every released version and checks how many positions it evaluates at depth 3; add `-s` to see the counts:
+`tests/integrational_tests` checks that every file in `engines/` picks the same moves with the same scores and position counts as its checked-out tag, and starts every released version to check how many positions it evaluates at depth 3; add `-s` to see the counts:
 
 ```bash
 uv run pytest tests/integrational_tests -s
@@ -110,28 +114,36 @@ An engine is `current`, a version tag such as `v3`, a launcher script such as `o
 
 ## Releasing a new version
 
-1. Commit the changes:
+1. Write the new version in its own file, starting from a copy of the latest one, and make `main.py` play it:
+
+   ```bash
+   cp engines/engine_v6.py engines/engine_v7.py
+   ```
+
+   Set `DEFAULT_PLAYER = "engines.engine_v7"` in `main.py`, then update the description at the top of the new file.
+
+2. Commit the changes:
 
    ```bash
    git add -A
    git commit -m "v7: endgame evaluation"
    ```
 
-2. Tag the commit and push it together with the tag:
+3. Tag the commit and push it together with the tag:
 
    ```bash
    git tag -a v7 -m "Endgame evaluation"
    git push origin main v7
    ```
 
-3. Check the tag out into its own folder, so it can keep playing after the code changes:
+4. Check the tag out into its own folder, so it can keep playing after the code changes:
 
    ```bash
    git worktree add --detach "../Chess engines/versions/v7" v7
    cd "../Chess engines/versions/v7" && uv sync
    ```
 
-4. Measure its rating and add it to the chart above.
+5. Measure its rating and add it to the chart above.
 
 ## Plan
 
