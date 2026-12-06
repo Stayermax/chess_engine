@@ -1,12 +1,8 @@
-import importlib
-import importlib.util
 import json
-import random
+import subprocess
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
-import chess
 import pytest
 
 import match
@@ -15,24 +11,34 @@ _INPUTS_PATH = Path(__file__).parent / "inputs" / "test_engines_input.json"
 _CASES = json.loads(_INPUTS_PATH.read_text(encoding="utf-8"))
 
 _SEED = 179
+# each search runs in its own interpreter inside its own checkout, so a version imports its own defaults.py
+_SEARCH_SCRIPT = """
+import importlib, random, sys
+import chess
+player = importlib.import_module(sys.argv[1])
+player.DEPTH = int(sys.argv[3])
+random.seed(int(sys.argv[4]))
+print("bestmove", player.choose_move(chess.Board(sys.argv[2])).uci())
+"""
 
 
-def _load_tagged_engine(version: str) -> ModuleType:
-    path = match.VERSIONS_DIR / version / "engine.py"
-    spec = importlib.util.spec_from_file_location(f"tagged_engine_{version}", path)
-    assert spec is not None and spec.loader is not None, f"no checkout of {version} at {path}"
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def _search(player: ModuleType, board: chess.Board, depth: int, capsys: pytest.CaptureFixture[str]) -> tuple[chess.Move, str]:
-    player.DEPTH = depth
-    random.seed(_SEED)
-    move = player.choose_move(board.copy())
-    sent_lines = capsys.readouterr().out.splitlines()
+def _search(checkout: Path, module: str, fen: str, depth: int) -> tuple[str, str]:
+    completed = subprocess.run(
+        [str(checkout / ".venv" / "bin" / "python"), "-c", _SEARCH_SCRIPT, module, fen, str(depth), str(_SEED)],
+        cwd=checkout,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    sent_lines = completed.stdout.splitlines()
     top_moves = next(line for line in sent_lines if line.startswith("Top 3 moves"))
-    return move, top_moves
+    best_move = next(line for line in sent_lines if line.startswith("bestmove"))
+    return best_move, top_moves
+
+
+def _tagged_module(checkout: Path, version: str) -> str:
+    """Releases before v7 kept the engine in engine.py, later ones in engines/engine_<version>.py."""
+    return f"engines.engine_{version}" if (checkout / "engines" / f"engine_{version}.py").exists() else "engine"
 
 
 @pytest.mark.parametrize(
@@ -40,8 +46,9 @@ def _search(player: ModuleType, board: chess.Board, depth: int, capsys: pytest.C
     _CASES["test_engine_searches_like_its_tag"],
     ids=[case["id"] for case in _CASES["test_engine_searches_like_its_tag"]],
 )
-def test_engine_searches_like_its_tag(case: dict[str, Any], capsys: pytest.CaptureFixture[str]) -> None:
-    board = chess.Board(case["fen"])
-    engine = importlib.import_module(f"engines.engine_{case['version']}")
-    tagged_engine = _load_tagged_engine(case["version"])
-    assert _search(engine, board, case["depth"], capsys) == _search(tagged_engine, board, case["depth"], capsys)
+def test_engine_searches_like_its_tag(case: dict[str, Any]) -> None:
+    tagged_checkout = match.VERSIONS_DIR / case["version"]
+    assert tagged_checkout.exists(), f"no checkout of {case['version']} at {tagged_checkout}"
+    engine_search = _search(match.REPOSITORY_DIR, f"engines.engine_{case['version']}", case["fen"], case["depth"])
+    tagged_search = _search(tagged_checkout, _tagged_module(tagged_checkout, case["version"]), case["fen"], case["depth"])
+    assert engine_search == tagged_search
