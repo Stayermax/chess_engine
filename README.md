@@ -53,8 +53,9 @@ Wins, draws and losses are counted for the first engine of the match. Plies (hal
 | v6 vs Stockfish 1500, real repetition rule | 3 | 100 | 49 | 1 | 50 | 99 | 4 539 | 0.12 |
 | v7 vs Stockfish 1500, real repetition rule | 3 | 100 | 60 | 1 | 39 | 97 | 5 277 | 0.15 |
 | v7 vs Stockfish 1700, real repetition rule, PyPy | 5 | 100 | 41 | 4 | 55 | 110 | 218 645 | 2.55 |
+| v8 vs Stockfish 1700, real repetition rule, PyPy | 5 | 10 | 7 | 0 | 3 | 93 | 162 445 | 1.08 |
 
-Games last about 100 plies (50 moves) whatever the versions. Up to v6 the engines could not finish a won endgame quickly, and under the old draw rule many such games ended in threefold repetition instead. With the real rule nearly every game is played out to mate, which keeps them long even though v7 mates a lone king in 12 to 16 moves. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours.
+Games last about 100 plies (50 moves) whatever the versions. Up to v6 the engines could not finish a won endgame quickly, and under the old draw rule many such games ended in threefold repetition instead. With the real rule nearly every game is played out to mate, which keeps them long even though v7 mates a lone king in 12 to 16 moves. v5 searches 725 674 positions per move on average because quiescence search without move ordering explodes in positions with many captures: in one game a single move ran for over two hours and was stopped, which counts as a loss. MVV-LVA in v6 cuts that to 4 792 positions per move, so the 100 games against Stockfish took 4 minutes instead of hours. v8 plays the same moves as v7 at the same depth, so its 10 games only measure speed: a move takes 1.08 s instead of 2.55 s.
 
 ## Versions
 
@@ -67,6 +68,7 @@ Games last about 100 plies (50 moves) whatever the versions. Up to v6 the engine
 | [v5](engines/engine_v5.py) | Quiescence search: at depth 0 captures are searched until the position is quiet |
 | [v6](engines/engine_v6.py) | MVV-LVA move ordering: captures of the most valuable victim with the cheapest attacker are searched first |
 | [v7](engines/engine_v7.py) | Mate distance, tapered evaluation with an endgame king table, mop-up evaluation that drives a lone king to the edge |
+| [v8](engines/engine_v8.py) | Twice as fast evaluation and end-of-game checks, the same moves as v7 |
 
 Each version is one self-contained file in [`engines/`](engines) with only the code that version plays with, and a description at the top: what changed, how the search and the evaluation work, known weaknesses and the rating. `main.py` plays the latest one, set in `DEFAULT_PLAYER`.
 
@@ -144,30 +146,30 @@ An engine is `current`, a version tag such as `v3`, a launcher script such as `o
 1. Write the new version in its own file, starting from a copy of the latest one, and make `main.py` play it:
 
    ```bash
-   cp engines/engine_v7.py engines/engine_v8.py
+   cp engines/engine_v9.py engines/engine_v10.py
    ```
 
-   Set `DEFAULT_PLAYER = "engines.engine_v8"` in `main.py`, then update the description at the top of the new file.
+   Set `DEFAULT_PLAYER = "engines.engine_v10"` in `main.py`, then update the description at the top of the new file.
 
 2. Commit the changes:
 
    ```bash
    git add -A
-   git commit -m "v8: opening book"
+   git commit -m "v10: opening book"
    ```
 
 3. Tag the commit and push it together with the tag:
 
    ```bash
-   git tag -a v8 -m "Opening book"
-   git push origin main v8
+   git tag -a v10 -m "Opening book"
+   git push origin main v10
    ```
 
 4. Check the tag out into its own folder, so it can keep playing after the code changes:
 
    ```bash
-   git worktree add --detach "../Chess engines/versions/v8" v8
-   cd "../Chess engines/versions/v8" && uv sync
+   git worktree add --detach "../Chess engines/versions/v10" v10
+   cd "../Chess engines/versions/v10" && uv sync
    ```
 
    Add the new version to the integration tests in `tests/integrational_tests/inputs/`.

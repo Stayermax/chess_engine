@@ -12,6 +12,7 @@ from engines import (
     engine_v5,
     engine_v6,
     engine_v7,
+    engine_v8,
 )
 
 _INPUTS_PATH = Path(__file__).parent / "inputs" / "test_engines_input.json"
@@ -25,6 +26,7 @@ EVALUATIONS = {
     "v5": engine_v5.count_position,
     "v6": engine_v6.count_position,
     "v7": engine_v7.count_position,
+    "v8": engine_v8.count_position,
 }
 
 
